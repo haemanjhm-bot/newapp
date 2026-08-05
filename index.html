@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 마케팅 리포트 대시보드</title>
+  <meta name="description" content="raw_data.tsv 마케팅 데이터를 분석하고 제미나이 AI 에이전트와 연동하여 인사이트를 제공하는 프리미엄 대시보드">
+  
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="app-container" class="app-layout">
+    
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar-container">
+      <div class="sidebar-header">
+        <div class="logo-area">
+          <i data-lucide="trending-up" class="logo-icon"></i>
+          <span class="logo-text">Antigravity AI</span>
+        </div>
+        <p class="logo-subtitle">Marketing Analytics</p>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item active" id="nav-overview">
+              <i data-lucide="layout-dashboard"></i>
+              <span>종합 대시보드</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item" id="nav-media">
+              <i data-lucide="bar-chart-3"></i>
+              <span>매체별 분석</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item" id="nav-sada">
+              <i data-lucide="layers"></i>
+              <span>SA / DA 분석</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- Gemini API Key Config Area -->
+      <div class="api-key-container">
+        <div class="api-key-header">
+          <i data-lucide="key" class="key-icon"></i>
+          <span>Gemini API 설정</span>
+        </div>
+        <p class="api-key-description">챗봇 및 AI 코멘트 도출 기능을 사용하기 위해 API Key를 입력하세요.</p>
+        <div class="api-key-input-wrapper">
+          <input type="password" id="api-key-input" placeholder="AIzaSy..." autocomplete="off">
+          <button id="btn-toggle-key-visibility" title="비밀번호 보기/숨기기">
+            <i data-lucide="eye" id="icon-key-visibility"></i>
+          </button>
+        </div>
+        <div class="api-key-status" id="api-key-status">
+          <span class="status-indicator status-disconnected"></span>
+          <span class="status-text">연결되지 않음</span>
+        </div>
+        <div class="api-key-buttons">
+          <button id="btn-save-key" class="btn-primary">저장</button>
+          <button id="btn-clear-key" class="btn-secondary">삭제</button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <p>© 2026 Antigravity. All rights reserved.</p>
+      </div>
+    </aside>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main id="main-content" class="main-container">
+      
+      <!-- HEADER -->
+      <header class="dashboard-header">
+        <div class="header-title-area">
+          <h1 id="page-title">종합 대시보드</h1>
+          <p id="page-subtitle" class="header-subtitle">raw_data.tsv 기반 실시간 마케팅 퍼포먼스 리포트</p>
+        </div>
+        
+        <!-- Comparison & Date Range Selectors -->
+        <div class="date-controls-wrapper">
+          <div class="date-period-group" id="period-a-group">
+            <label class="control-label">분석 기간 (A)</label>
+            <div class="date-inputs">
+              <input type="date" id="date-a-start" min="2026-01-01" max="2026-06-30" value="2026-06-01">
+              <span class="date-separator">~</span>
+              <input type="date" id="date-a-end" min="2026-01-01" max="2026-06-30" value="2026-06-30">
+            </div>
+          </div>
+
+          <div class="comparison-toggle-area">
+            <label class="switch-container">
+              <input type="checkbox" id="compare-toggle">
+              <span class="switch-slider"></span>
+            </label>
+            <span class="switch-label">비교 기간 활성화</span>
+          </div>
+
+          <div class="date-period-group disabled" id="period-b-group">
+            <label class="control-label">비교 기간 (B)</label>
+            <div class="date-inputs">
+              <input type="date" id="date-b-start" min="2026-01-01" max="2026-06-30" value="2026-05-02" disabled>
+              <span class="date-separator">~</span>
+              <input type="date" id="date-b-end" min="2026-01-01" max="2026-06-30" value="2026-05-31" disabled>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chatbot Drawer Toggle -->
+        <button id="btn-toggle-chat-panel" class="btn-icon-pulse" title="챗봇 에이전트 열기">
+          <i data-lucide="message-square"></i>
+          <span class="pulse-indicator"></span>
+        </button>
+      </header>
+
+      <!-- KPI METRIC CARDS -->
+      <section class="kpi-grid" aria-label="주요 성과 지표">
+        <!-- Card 1: ROAS -->
+        <div class="kpi-card highlight-card" id="kpi-roas">
+          <div class="kpi-header">
+            <span class="kpi-title">ROAS</span>
+            <i data-lucide="percent" class="kpi-icon accent-roas"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-roas">0%</div>
+            <div class="kpi-compare-wrapper" id="compare-roas">
+              <span class="compare-trend trend-up"><i data-lucide="arrow-up-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: 전환값 (매출액) -->
+        <div class="kpi-card" id="kpi-revenue">
+          <div class="kpi-header">
+            <span class="kpi-title">전환값 (매출)</span>
+            <i data-lucide="coins" class="kpi-icon accent-revenue"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-revenue">₩0</div>
+            <div class="kpi-compare-wrapper" id="compare-revenue">
+              <span class="compare-trend"><i data-lucide="arrow-up-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: 광고 비용 -->
+        <div class="kpi-card" id="kpi-cost">
+          <div class="kpi-header">
+            <span class="kpi-title">광고 비용</span>
+            <i data-lucide="credit-card" class="kpi-icon accent-cost"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-cost">₩0</div>
+            <div class="kpi-compare-wrapper" id="compare-cost">
+              <span class="compare-trend"><i data-lucide="arrow-down-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: 노출수 -->
+        <div class="kpi-card" id="kpi-impressions">
+          <div class="kpi-header">
+            <span class="kpi-title">노출수</span>
+            <i data-lucide="eye" class="kpi-icon accent-impressions"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-impressions">0</div>
+            <div class="kpi-compare-wrapper" id="compare-impressions">
+              <span class="compare-trend"><i data-lucide="arrow-up-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5: 클릭수 -->
+        <div class="kpi-card" id="kpi-clicks">
+          <div class="kpi-header">
+            <span class="kpi-title">클릭수</span>
+            <i data-lucide="mouse-pointer-click" class="kpi-icon accent-clicks"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-clicks">0</div>
+            <div class="kpi-compare-wrapper" id="compare-clicks">
+              <span class="compare-trend"><i data-lucide="arrow-up-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 6: CTR -->
+        <div class="kpi-card" id="kpi-ctr">
+          <div class="kpi-header">
+            <span class="kpi-title">CTR</span>
+            <i data-lucide="gauge" class="kpi-icon accent-ctr"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-ctr">0%</div>
+            <div class="kpi-compare-wrapper" id="compare-ctr">
+              <span class="compare-trend"><i data-lucide="arrow-up-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 7: CPC -->
+        <div class="kpi-card" id="kpi-cpc">
+          <div class="kpi-header">
+            <span class="kpi-title">CPC</span>
+            <i data-lucide="dollar-sign" class="kpi-icon accent-cpc"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-cpc">₩0</div>
+            <div class="kpi-compare-wrapper" id="compare-cpc">
+              <span class="compare-trend"><i data-lucide="arrow-down-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 8: 전환수 -->
+        <div class="kpi-card" id="kpi-conversions">
+          <div class="kpi-header">
+            <span class="kpi-title">전환수</span>
+            <i data-lucide="target" class="kpi-icon accent-conversions"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-conversions">0</div>
+            <div class="kpi-compare-wrapper" id="compare-conversions">
+              <span class="compare-trend"><i data-lucide="arrow-up-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 9: CPA -->
+        <div class="kpi-card" id="kpi-cpa">
+          <div class="kpi-header">
+            <span class="kpi-title">CPA</span>
+            <i data-lucide="user-plus" class="kpi-icon accent-cpa"></i>
+          </div>
+          <div class="kpi-value-wrapper">
+            <div class="kpi-value" id="val-cpa">₩0</div>
+            <div class="kpi-compare-wrapper" id="compare-cpa">
+              <span class="compare-trend"><i data-lucide="arrow-down-right"></i> 0%</span>
+              <span class="compare-label">vs 이전 기간</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUAL ANALYSIS CHARTS -->
+      <section class="charts-section" aria-label="시각화 차트">
+        <div class="chart-container-large card">
+          <div class="chart-header">
+            <h2>성과 추이 분석 (일별)</h2>
+            <div class="chart-legends">
+              <span class="legend-item"><span class="legend-color p-cost"></span>비용</span>
+              <span class="legend-item"><span class="legend-color p-rev"></span>전환값</span>
+            </div>
+          </div>
+          <div class="chart-body">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <div class="charts-sub-grid">
+          <div class="chart-containercard card">
+            <div class="chart-header">
+              <h2>매체별 광고비 비중</h2>
+            </div>
+            <div class="chart-body doughnut-body">
+              <canvas id="costShareChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-containercard card">
+            <div class="chart-header">
+              <h2>매체별 매출 비중</h2>
+            </div>
+            <div class="chart-body doughnut-body">
+              <canvas id="revShareChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI COMMENTARY INSIGHTS -->
+      <section class="ai-comments-section card" aria-label="AI 코멘트 분석">
+        <div class="ai-comments-header">
+          <div class="ai-title">
+            <i data-lucide="sparkles" class="ai-icon"></i>
+            <h2>AI 종합 마케팅 리포트 & 코멘트</h2>
+          </div>
+          <button id="btn-generate-ai-comments" class="btn-ai-glow">
+            <i data-lucide="brain-circuit"></i>
+            <span>AI 분석 실행</span>
+          </button>
+        </div>
+        <div class="ai-comments-body" id="ai-comments-box">
+          <div class="ai-empty-state">
+            <i data-lucide="sparkles" class="empty-icon"></i>
+            <p>API Key 설정 후 'AI 분석 실행' 버튼을 누르거나 아래 기본 알고리즘 분석을 확인하세요.</p>
+            <button id="btn-view-fallback-analysis" class="btn-outline">기본 알고리즘 리포트 보기</button>
+          </div>
+          <div class="ai-content-box hidden" id="ai-comments-content">
+            <!-- Dynamically populated AI comments -->
+          </div>
+          <div class="ai-loading hidden" id="ai-comments-loading">
+            <span class="spinner"></span>
+            <span>데이터를 기반으로 제미나이 마케팅 에이전트가 코멘트를 도출 중입니다...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- DETAILED BREAKDOWN TABLES -->
+      <section class="breakdown-section" aria-label="상세 테이블 분석">
+        <!-- Media breakdown table -->
+        <div class="table-container card" id="media-table-section">
+          <div class="table-header">
+            <h2>매체별 상세 성과</h2>
+            <p class="table-subtitle">각 광고 매체의 종합 지표 목록 (열을 클릭하면 정렬됩니다)</p>
+          </div>
+          <div class="table-wrapper">
+            <table id="media-performance-table">
+              <thead>
+                <tr>
+                  <th data-sort="media">매체명 <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="cost" class="num-col">광고비용 <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="impressions" class="num-col">노출수 <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="clicks" class="num-col">클릭수 <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="ctr" class="num-col">CTR <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="cpc" class="num-col">CPC <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="conversions" class="num-col">전환수 <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="revenue" class="num-col">전환값 <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="cpa" class="num-col">CPA <i data-lucide="arrow-down-up"></i></th>
+                  <th data-sort="roas" class="num-col sorted-desc">ROAS <i data-lucide="arrow-down-up"></i></th>
+                </tr>
+              </thead>
+              <tbody id="media-table-body">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SA/DA breakdown table -->
+        <div class="table-container card" id="sada-table-section">
+          <div class="table-header">
+            <h2>SA / DA 유형별 성과</h2>
+            <p class="table-subtitle">검색 광고(SA)와 디스플레이 광고(DA) 성과 목록</p>
+          </div>
+          <div class="table-wrapper">
+            <table id="sada-performance-table">
+              <thead>
+                <tr>
+                  <th>광고 구분</th>
+                  <th class="num-col">광고비용</th>
+                  <th class="num-col">노출수</th>
+                  <th class="num-col">클릭수</th>
+                  <th class="num-col">CTR</th>
+                  <th class="num-col">CPC</th>
+                  <th class="num-col">전환수</th>
+                  <th class="num-col">전환값</th>
+                  <th class="num-col">CPA</th>
+                  <th class="num-col">ROAS</th>
+                </tr>
+              </thead>
+              <tbody id="sada-table-body">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT CHATBOT PANEL (AI AGENT) -->
+    <div id="chatbot-panel" class="chatbot-container closed">
+      <div class="chatbot-header">
+        <div class="chatbot-title-area">
+          <div class="chatbot-avatar">
+            <i data-lucide="bot" class="bot-icon"></i>
+            <span class="active-dot"></span>
+          </div>
+          <div>
+            <h3>마케팅 AI 에이전트</h3>
+            <p>Gemini 1.5 Flash Active</p>
+          </div>
+        </div>
+        <button id="btn-close-chat" title="챗봇 닫기">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- Messages Area -->
+      <div class="chat-messages" id="chat-messages-area">
+        <div class="message message-bot">
+          <div class="message-content">
+            안녕하세요! 마케팅 데이터 에이전트입니다. 👋<br><br>
+            <code>raw_data.tsv</code> 광고 데이터를 기반으로 어떤 질문이든 답변해드릴 수 있습니다. 
+            예를 들어, <strong>"가장 효율이 높은 매체는?"</strong> 이나 <strong>"광고 비용이 가장 많이 들어간 매체는?"</strong> 과 같은 질문을 해보세요!
+            <p class="warning-tip-api hidden" id="chat-api-warning"><i data-lucide="alert-triangle"></i> Gemini API 키 설정이 필요합니다. (좌측 메뉴)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Suggested Prompts -->
+      <div class="chat-suggestions-container">
+        <p class="suggestions-label">자주 묻는 질문</p>
+        <div class="chat-chips-grid">
+          <button class="chat-suggest-chip" data-query="가장 효율이 높은 매체는?">가장 효율이 높은 매체는?</button>
+          <button class="chat-suggest-chip" data-query="광고비가 가장 많이 지출된 매체 순위는?">광고비 지출 상위 매체는?</button>
+          <button class="chat-suggest-chip" data-query="전체 기간 동안 SA와 DA 중 어떤 광고 형태가 효과적인가요?">SA vs DA 성과 비교</button>
+          <button class="chat-suggest-chip" data-query="전체적인 마케팅 성과 요약과 성과 개선 전략을 추천해줘.">마케팅 개선 요약</button>
+        </div>
+      </div>
+
+      <!-- Message Inputs -->
+      <div class="chat-input-wrapper">
+        <textarea id="chat-input-field" placeholder="에이전트에게 마케팅 분석 질문하기..." rows="1"></textarea>
+        <button id="btn-send-message" title="전송">
+          <i data-lucide="send"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
